@@ -437,19 +437,34 @@ testthat::test_that("linReg: predicted values include cases with a missing depen
     testthat::expect_equal(unname(predicted[["2"]]), 0.2941 + 0.9412 * 2, tolerance = 1e-3)
 })
 
-testthat::test_that("linReg: names with spaces", {
-    # GIVEN a covariate and a factor with spaces in their names
+testthat::test_that("linReg: names with spaces, symbols and other scripts", {
+    # GIVEN y on x1 and f, with spaces, symbols and non-Latin
+    # letters in the variable and level names
     data <- lrData
-    names(data) <- c("my y", "my x1", "x2", "my f")
+    names(data) <- c("my scöre~ツ", "cov-1 / 月", "x2", "the gröup: a+b")
+    levels(data[[4]]) <- c("a 月", "b (月)", "c, ш")
 
-    # WHEN the regression is run
-    r <- jmv::linReg(
-        data, dep = "my y", covs = "my x1", factors = "my f",
-        blocks = list(list("my x1", "my f")), refLevels = list(list(var = "my f", ref = "a"))
+    # WHEN the regression is run with marginal means, as are the data with
+    # plain names
+    run <- function(data, ref) {
+        n <- names(data)
+        jmv::linReg(
+            data, dep = n[1], covs = n[2], factors = n[4], blocks = list(list(n[2], n[4])),
+            refLevels = list(list(var = n[4], ref = ref)), emMeans = list(n[4]), emmTables = TRUE
+        )
+    }
+    r <- run(data, "a 月")
+    plain <- run(lrData, "a")
+
+    # THEN the terms are named after the variables and levels
+    testthat::expect_equal(
+        r$models[[1]]$coef$asDF$term,
+        c("Intercept", "cov-1 / 月", "the gröup: a+b:", "b (月) – a 月", "c, ш – a 月")
     )
 
-    # THEN the terms are named after them
-    testthat::expect_equal(r$models[[1]]$coef$asDF$term[2:3], c("my x1", "my f:"))
+    # AND the results are those with plain names
+    testthat::expect_equal(r$models[[1]]$coef$asDF$est, plain$models[[1]]$coef$asDF$est)
+    testthat::expect_equal(r$models[[1]]$emm[[1]]$emmTable$asDF$emmean, plain$models[[1]]$emm[[1]]$emmTable$asDF$emmean)
 })
 
 # Rejections and notices
