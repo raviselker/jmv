@@ -545,6 +545,26 @@ testthat::test_that("descriptives: a nominal variable with numeric values gets a
     expectRenders(r$plots[[1]][["hist"]])
 })
 
+testthat::test_that("descriptives: names with spaces, symbols and other scripts", {
+    # GIVEN x in groups a and b, with spaces, symbols and non-Latin
+    # letters in the variable and level names
+    data <- descData
+    names(data) <- c("my scöre~ツ", "the gröup: a+b")
+    levels(data[[2]]) <- c("a 月", "b, ш")
+
+    # WHEN x is split by the group, and the group's frequencies are requested
+    r <- jmv::descriptives(data, vars = "my scöre~ツ", splitBy = "the gröup: a+b", desc = "rows")
+    freq <- jmv::descriptives(data, vars = "the gröup: a+b", freq = TRUE)
+
+    # THEN each group is named after its level, with its statistics
+    testthat::expect_equal(r$descriptivesT$asDF[["the gröup: a+b"]], c("a 月", "b, ш"))
+    testthat::expect_equal(r$descriptivesT$asDF$mean, c(3.9, 6.75))
+
+    # AND the frequency table counts the levels
+    testthat::expect_equal(freq$frequencies[[1]]$asDF[["the gröup: a+b"]], c("a 月", "b, ш"))
+    testthat::expect_equal(freq$frequencies[[1]]$asDF$counts, c(5, 7))
+})
+
 # Rejections
 
 testthat::test_that("descriptives: rejects a split by variable without data", {
