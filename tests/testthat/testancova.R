@@ -217,6 +217,34 @@ testthat::test_that("ANCOVA: rows missing the covariate are left out", {
     testthat::expect_equal(cellValue(r$main, "", "df"), 8)
 })
 
+testthat::test_that("ANCOVA: names with spaces, symbols and other scripts", {
+    # GIVEN three groups with a covariate, with spaces, symbols and non-Latin
+    # letters in the variable and level names
+    data <- withCov
+    names(data) <- c("my scöre~ツ", "the gröup: a+b", "cov-1 / 月")
+    levels(data[[2]]) <- c("a 月", "b (月)", "c, ш")
+
+    # WHEN the ANCOVA is run with post hoc tests and marginal means, as are
+    # the data with plain names
+    run <- function(data) {
+        n <- names(data)
+        jmv::ancova(
+            data, dep = n[1], factors = n[2], covs = n[3], postHoc = list(n[2]),
+            emMeans = list(n[2]), emmTables = TRUE
+        )
+    }
+    r <- run(data)
+    plain <- run(withCov)
+
+    # THEN the terms are named after the variables
+    testthat::expect_equal(r$main$asDF$name, c("the gröup: a+b", "cov-1 / 月", "Residuals"))
+
+    # AND the results are those with plain names
+    testthat::expect_equal(r$main$asDF$F, plain$main$asDF$F)
+    testthat::expect_equal(r$postHoc[[1]]$asDF$t, plain$postHoc[[1]]$asDF$t)
+    testthat::expect_equal(r$emm[[1]]$emmTable$asDF$mean, plain$emm[[1]]$emmTable$asDF$mean)
+})
+
 # Rejections and notices
 
 testthat::test_that("ANCOVA: rejects a covariate with infinite values", {
