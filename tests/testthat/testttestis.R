@@ -1,5 +1,13 @@
 testthat::context('ttestIS')
 
+# Two groups of four, used throughout this file:
+#   a: 1, 2, 3, 4    mean 2.5, variance 5/3
+#   b: 2, 6, 10, 14  mean 8,   variance 80/3
+twoGroups <- data.frame(
+    score = c(1, 2, 3, 4, 2, 6, 10, 14),
+    group = factor(rep(c("a", "b"), each = 4))
+)
+
 testthat::test_that('All options in the ttestIS work (sunny)', {
     suppressWarnings(RNGversion("3.5.0"))
     set.seed(1337)
@@ -179,4 +187,13 @@ testthat::test_that("ttestIS's Cohen's d CI matches SPSS", {
     # (to 1e-6: SPSS finds the limits to about 1e-7)
     testthat::expect_equal(cell("ciles[stud]"), -0.021510066967226, tolerance=1e-6)
     testthat::expect_equal(cell("ciues[stud]"), 1.0064209207669, tolerance=1e-6)
+})
+
+testthat::test_that("ttestIS: draws the descriptives plot", {
+    # GIVEN two groups of four
+    # WHEN the descriptives plot is requested
+    r <- jmv::ttestIS(twoGroups, vars = "score", group = "group", plots = TRUE)
+
+    # THEN it renders
+    expectRenders(r$plots[[1]]$desc)
 })
