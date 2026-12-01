@@ -71,6 +71,27 @@ testthat::test_that("descriptives: skewness and kurtosis with their SEs", {
     testthat::expect_equal(cellValue(table, 1, "x[seKurt]"), 1.2794158, tolerance = 1e-6)
 })
 
+testthat::test_that("descriptives: skewness and kurtosis are empty with too few cases", {
+    # GIVEN 2 cases, too few for skewness, and 3 cases, too few for kurtosis
+    two <- data.frame(x = c(1, 4))
+    three <- data.frame(x = c(1, 4, 6))
+
+    # WHEN skewness and kurtosis are requested
+    # THEN no warning is given
+    testthat::expect_no_warning(r2 <- jmv::descriptives(two, vars = "x", skew = TRUE, kurt = TRUE))
+    r3 <- jmv::descriptives(three, vars = "x", skew = TRUE, kurt = TRUE)
+
+    # AND the statistics that need more cases are empty, not infinite
+    #   Reference: FREQUENCIES /STATISTICS=SKEWNESS SESKEW KURTOSIS SEKURT in SPSS 31
+    testthat::expect_true(is.nan(cellValue(r2$descriptives, 1, "x[skew]")))
+    testthat::expect_true(is.nan(cellValue(r2$descriptives, 1, "x[seSkew]")))
+    testthat::expect_true(is.nan(cellValue(r3$descriptives, 1, "x[kurt]")))
+    testthat::expect_true(is.nan(cellValue(r3$descriptives, 1, "x[seKurt]")))
+
+    # BUT the skewness of 3 cases is shown
+    testthat::expect_equal(cellValue(r3$descriptives, 1, "x[seSkew]"), 1.2247449, tolerance = 1e-6)
+})
+
 testthat::test_that("descriptives: Shapiro-Wilk test", {
     # GIVEN 11 values and a missing one
     # WHEN the Shapiro-Wilk test is requested
