@@ -411,6 +411,26 @@ testthat::test_that("contTables: residuals of a layered table", {
     testthat::expect_equal(table[["1[resU]"]][1], 8 - 11 * 28 / 40)
 })
 
+testthat::test_that("contTables: names with spaces, symbols and other scripts", {
+    # GIVEN the 2 x 2 table, with spaces, symbols and non-Latin
+    # letters in the variable and level names
+    data <- twoByTwo
+    names(data) <- c("the gröup: a+b", "y^2 * ш", "n ツ")
+    levels(data[[1]]) <- c("a 月", "b (月)")
+    levels(data[[2]]) <- c("A 'ш'", "B, ш")
+
+    # WHEN the table is requested with χ² and the odds ratio
+    r <- jmv::contTables(data, rows = "the gröup: a+b", cols = "y^2 * ш", counts = "n ツ", odds = TRUE)
+
+    # THEN the rows are named after the levels, with their counts
+    testthat::expect_equal(r$freqs$asDF[["the gröup: a+b"]], c("a 月", "b (月)", "Total"))
+    testthat::expect_equal(r$freqs$asDF[["1[count]"]], c(12, 7, 19))
+
+    # AND χ² and the odds ratio are those of the table
+    testthat::expect_equal(cellValue(r$chiSq, 1, "value[chiSq]"), 5.2156863, tolerance = 1e-6)
+    testthat::expect_equal(cellValue(r$odds, 1, "v[o]"), 4.8)
+})
+
 # Rejections
 
 testthat::test_that("contTables: rejects a row variable with one level", {
