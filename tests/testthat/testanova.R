@@ -524,25 +524,38 @@ testthat::test_that("ANOVA: the order of the factor's levels orders the post hoc
     testthat::expect_equal(cellValue(r$postHoc[[1]], 1, "md"), 3, tolerance = 1e-6)
 })
 
-testthat::test_that("ANOVA: names with spaces and other scripts", {
-    # GIVEN three groups, in variables and levels with spaces and non-Latin letters
-    data <- data.frame(
-        `my scöre ツ` = threeGroups$score,
-        `the gröup ш` = factor(rep(c("a 月", "b 月", "c 月"), c(3, 4, 5))),
-        check.names = FALSE
+testthat::test_that("ANOVA: names with spaces, symbols and other scripts", {
+    # GIVEN the 2 x 2 design, with spaces, symbols and non-Latin
+    # letters in the variable and level names
+    data <- twoWay
+    names(data) <- c("my scöre~ツ", "the gröup: a+b", "y^2 * ш")
+    levels(data[[2]]) <- c("a1 月", "a2 (月)")
+    levels(data[[3]]) <- c("b1 'ш'", "b2, ш")
+
+    # WHEN the ANOVA is run with post hoc tests, contrasts and marginal
+    # means, as is the design with plain names
+    run <- function(data) {
+        n <- names(data)
+        jmv::ANOVA(
+            data, dep = n[1], factors = n[2:3], postHoc = list(n[2:3]),
+            contrasts = list(list(var = n[2], type = "simple")),
+            emMeans = list(n[2:3]), emmTables = TRUE
+        )
+    }
+    r <- run(data)
+    plain <- run(twoWay)
+
+    # THEN the terms are named after the variables
+    testthat::expect_equal(
+        r$main$asDF$name,
+        c("the gröup: a+b", "y^2 * ш", "the gröup: a+b:y^2 * ш", "Residuals")
     )
 
-    # WHEN the ANOVA is run with contrasts
-    r <- jmv::ANOVA(
-        data, dep = "my scöre ツ", factors = "the gröup ш",
-        contrasts = list(list(var = "the gröup ш", type = "simple"))
-    )
-
-    # THEN F is the same as with plain names
-    testthat::expect_equal(cellValue(r$main, "the gröup ш", "F"), 8.171053, tolerance = 1e-6)
-
-    # AND so is the contrast c - a
-    testthat::expect_equal(cellValue(r$contrasts[[1]], 2, "est"), 6, tolerance = 1e-6)
+    # AND the results are those with plain names
+    testthat::expect_equal(r$main$asDF$F, plain$main$asDF$F)
+    testthat::expect_equal(r$contrasts[[1]]$asDF$est, plain$contrasts[[1]]$asDF$est)
+    testthat::expect_equal(r$postHoc[[1]]$asDF$t, plain$postHoc[[1]]$asDF$t)
+    testthat::expect_equal(r$emm[[1]]$emmTable$asDF$mean, plain$emm[[1]]$emmTable$asDF$mean)
 })
 
 # Rejections and notices
