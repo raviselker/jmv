@@ -220,6 +220,19 @@ testthat::test_that("ttestPS: Hodges-Lehmann estimate and its confidence interva
     testthat::expect_equal(cellValue(r$ttest, 1, "ciu[wilc]"), 4, tolerance = 1e-6)
 })
 
+testthat::test_that("ttestPS: the Hodges-Lehmann estimate has no standard error", {
+    # GIVEN six pairs
+    # WHEN the Wilcoxon test is run with the estimate
+    r <- jmv::ttestPS(prePost, pairs = prePostPair, students = FALSE, wilcoxon = TRUE, meanDiff = TRUE)
+
+    # THEN the estimate is shown
+    testthat::expect_equal(cellValue(r$ttest, 1, "md[wilc]"), 2, tolerance = 1e-6)
+
+    # BUT not the paired t-test's standard error, which belongs to the mean
+    # difference (as for the Mann-Whitney U in ttestIS)
+    testthat::expect_equal(cellValue(r$ttest, 1, "sed[wilc]"), "")
+})
+
 testthat::test_that("ttestPS: rank-biserial correlation", {
     # GIVEN six pairs, where pre tends to be greater
     # WHEN the rank-biserial correlation is requested
