@@ -155,6 +155,21 @@ testthat::test_that("ANOVA: overall model test", {
     testthat::expect_equal(cellValue(r$main, ".", "F"), 27.13131, tolerance = 1e-6)
 })
 
+testthat::test_that("ANOVA: the overall model test is the same for every type of sums of squares", {
+    # GIVEN a 2 x 2 design with unequal cell sizes, where the rows add up to
+    # 111.9167 with type 1, 114.9832 with type 2 and 105 with type 3
+    # WHEN the overall model test is requested with each type
+    r1 <- jmv::ANOVA(twoWay, dep = "score", factors = c("a", "b"), modelTest = TRUE, ss = "1")
+    r2 <- jmv::ANOVA(twoWay, dep = "score", factors = c("a", "b"), modelTest = TRUE, ss = "2")
+    r3 <- jmv::ANOVA(twoWay, dep = "score", factors = c("a", "b"), modelTest = TRUE, ss = "3")
+
+    # THEN its SS is always the total SS minus the residual SS
+    #   SS = 122.9167 - 11 = 111.9167
+    testthat::expect_equal(cellValue(r1$main, ".", "ss"), 111.9167, tolerance = 1e-6)
+    testthat::expect_equal(cellValue(r2$main, ".", "ss"), 111.9167, tolerance = 1e-6)
+    testthat::expect_equal(cellValue(r3$main, ".", "ss"), 111.9167, tolerance = 1e-6)
+})
+
 testthat::test_that("ANOVA: Levene's test", {
     # GIVEN three groups of three, four and five
     # WHEN Levene's test is requested
