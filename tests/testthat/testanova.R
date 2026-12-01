@@ -103,6 +103,27 @@ testthat::test_that("ANOVA: eta squared and omega squared", {
     testthat::expect_equal(cellValue(r$main, "group", "omegaSq"), 0.5444555, tolerance = 1e-6)
 })
 
+testthat::test_that("ANOVA: eta squared divides by the sum of the table's SS", {
+    # GIVEN a 2 x 2 design with unequal cell sizes, where the type 3 sums of
+    # squares (63.70588, 39.70588, 1.588235 and 11) add up to 116, not the
+    # total SS of 122.9167
+    # WHEN eta squared and omega squared are requested
+    r <- jmv::ANOVA(twoWay, dep = "score", factors = c("a", "b"), effectSize = c("eta", "omega"))
+
+    # THEN eta squared for a divides by the sum of the table's SS, as JASP,
+    # effectsize and pingouin do (SAS divides by the total SS instead)
+    #   63.70588 / 116 = 0.5491886
+    #   Reference: eta_squared(car::Anova(lm(score ~ a * b), type = 3),
+    #   partial = FALSE) in effectsize 1.0.3, and pingouin.anova(ss_type = 3,
+    #   effsize = "n2") in pingouin 0.7.0
+    testthat::expect_equal(cellValue(r$main, 1, "etaSq"), 0.5491886, tolerance = 1e-6)
+
+    # AND so does omega squared
+    #   (63.70588 - 1 * 11/8) / (116 + 11/8) = 0.5310405
+    #   Reference: omega_squared(..., partial = FALSE) in effectsize 1.0.3
+    testthat::expect_equal(cellValue(r$main, 1, "omegaSq"), 0.5310405, tolerance = 1e-6)
+})
+
 testthat::test_that("ANOVA: partial eta squared", {
     # GIVEN a 2 x 2 design with unequal cell sizes
     # WHEN partial eta squared is requested
@@ -116,6 +137,22 @@ testthat::test_that("ANOVA: partial eta squared", {
     testthat::expect_equal(cellValue(r$main, 1, "etaSqP"), 0.8527559, tolerance = 1e-6)
     testthat::expect_equal(cellValue(r$main, 2, "etaSqP"), 0.7830626, tolerance = 1e-6)
     testthat::expect_equal(cellValue(r$main, 3, "etaSqP"), 0.1261682, tolerance = 1e-6)
+})
+
+testthat::test_that("ANOVA: overall model test", {
+    # GIVEN a 2 x 2 design with unequal cell sizes
+    # WHEN the overall model test is requested
+    r <- jmv::ANOVA(twoWay, dep = "score", factors = c("a", "b"), modelTest = TRUE)
+
+    # THEN its SS is the total SS minus the residual SS, on 3 df
+    #   SS = 122.9167 - 11 = 111.9167
+    #   Reference: UNIANOVA score BY a b /DESIGN=a b a*b (Corrected Model) in SPSS 31
+    testthat::expect_equal(cellValue(r$main, ".", "ss"), 111.9167, tolerance = 1e-6)
+    testthat::expect_equal(cellValue(r$main, ".", "df"), 3)
+
+    # AND F is its MS over the residual MS
+    #   F = (111.9167 / 3) / (11 / 8) = 27.13131
+    testthat::expect_equal(cellValue(r$main, ".", "F"), 27.13131, tolerance = 1e-6)
 })
 
 testthat::test_that("ANOVA: Levene's test", {
