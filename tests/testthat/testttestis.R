@@ -17,7 +17,7 @@ testthat::context('ttestIS')
 #   ttestIS: Cohen's d confidence interval at another width
 #   ttestIS: Welch's Cohen's d uses the average of the two variances
 #   ttestIS: Hodges-Lehmann median difference and its confidence interval
-#   rank-biserial correlation TODO
+#   ttestIS: rank-biserial correlation
 #   ttestIS: group descriptives
 #   ttestIS: Levene's test
 #   ttestIS: Shapiro-Wilk test of the residuals
@@ -249,6 +249,19 @@ testthat::test_that("ttestIS: Hodges-Lehmann median difference and its confidenc
     # AND its confidence interval matches R
     testthat::expect_equal(cellValue(r$ttest, "score", "cil[mann]"), -13, tolerance = 1e-6)
     testthat::expect_equal(cellValue(r$ttest, "score", "ciu[mann]"), 2, tolerance = 1e-6)
+})
+
+testthat::test_that("ttestIS: rank-biserial correlation", {
+    # GIVEN two groups of four, where a tends to be smaller
+    # WHEN the rank-biserial correlation is requested
+    r <- jmv::ttestIS(twoGroups, vars = "score", group = "group", students = FALSE, mann = TRUE, effectSize = TRUE)
+
+    # THEN it is the proportion of pairs where a is greater minus the
+    # proportion where b is greater, negative like Cohen's d (as JASP and
+    # Pingouin; Kerby, 2014)
+    #   U for a = 2.5, U for b = 13.5 (see the Mann-Whitney test)
+    #   r = (2.5 - 13.5) / 16 = -0.6875
+    testthat::expect_equal(cellValue(r$ttest, "score", "es[mann]"), -0.6875)
 })
 
 testthat::test_that("ttestIS: group descriptives", {
