@@ -457,6 +457,39 @@ testthat::test_that("logRegBin: a factor with an unused level still runs", {
     testthat::expect_equal(cellValue(r$models[[1]]$coef, 5, "est"), -2.2799307, tolerance = 1e-6)
 })
 
+testthat::test_that("logRegBin: names with spaces, symbols and other scripts", {
+    # GIVEN y on x1 and f, with spaces, symbols and non-Latin
+    # letters in the variable and level names
+    data <- lbData
+    names(data) <- c("my out~ツ", "cov-1 / 月", "x2", "the gröup: a+b")
+    levels(data[[1]]) <- c("no 月", "yes (ш)")
+    levels(data[[4]]) <- c("a 月", "b (月)", "c, ш")
+
+    # WHEN the regression is run with odds ratios and marginal means, as
+    # are the data with plain names
+    run <- function(data) {
+        n <- names(data)
+        lv <- levels(data[[4]])
+        jmv::logRegBin(
+            data, dep = n[1], covs = n[2], factors = n[4], blocks = list(list(n[2], n[4])),
+            refLevels = list(list(var = n[1], ref = levels(data[[1]])[1]), list(var = n[4], ref = lv[1])),
+            OR = TRUE, emMeans = list(n[4]), emmTables = TRUE
+        )
+    }
+    r <- run(data)
+    plain <- run(lbData)
+
+    # THEN the terms are named after the variables and levels
+    testthat::expect_equal(
+        r$models[[1]]$coef$asDF$term,
+        c("Intercept", "cov-1 / 月", "the gröup: a+b:", "b (月) – a 月", "c, ш – a 月")
+    )
+
+    # AND the results are those with plain names
+    testthat::expect_equal(r$models[[1]]$coef$asDF$odds, plain$models[[1]]$coef$asDF$odds)
+    testthat::expect_equal(r$models[[1]]$emm[[1]]$emmTable$asDF$prob, plain$models[[1]]$emm[[1]]$emmTable$asDF$prob)
+})
+
 # Rejections and notices
 
 testthat::test_that("logRegBin: rejects a factor with fewer than two observed levels", {
