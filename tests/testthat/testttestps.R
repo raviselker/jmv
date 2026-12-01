@@ -362,6 +362,32 @@ testthat::test_that("ttestPS: footnote with fewer than two pairs", {
     testthat::expect_equal(unlist(cell$footnotes), "One or both variables do not contain enough observations")
 })
 
+testthat::test_that("ttestPS: Shapiro-Wilk footnote with fewer than three pairs", {
+    # GIVEN two pairs
+    data <- data.frame(pre = c(5, 4.5), post = c(4, 5))
+
+    # WHEN the normality test is requested
+    r <- jmv::ttestPS(data, pairs = prePostPair, norm = TRUE)
+
+    # THEN W is NaN, with a footnote
+    cell <- r$norm$getCell(rowNo = 1, "w")
+    testthat::expect_true(is.nan(cell$value))
+    testthat::expect_equal(unlist(cell$footnotes), "Too few observations (N < 3) to compute statistic")
+})
+
+testthat::test_that("ttestPS: Shapiro-Wilk footnote with more than 5000 pairs", {
+    # GIVEN 5001 pairs, more than shapiro.test() accepts
+    data <- data.frame(pre = as.numeric(1:5001), post = as.numeric(5001:1))
+
+    # WHEN the normality test is requested
+    r <- jmv::ttestPS(data, pairs = prePostPair, norm = TRUE)
+
+    # THEN W is NaN, with a footnote
+    cell <- r$norm$getCell(rowNo = 1, "w")
+    testthat::expect_true(is.nan(cell$value))
+    testthat::expect_equal(unlist(cell$footnotes), "Too many observations (N > 5000) to compute statistic")
+})
+
 # Plots
 
 testthat::test_that("ttestPS: draws the descriptives plot", {
