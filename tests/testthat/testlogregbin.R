@@ -249,6 +249,20 @@ testthat::test_that("logRegBin: collinearity statistics", {
     testthat::expect_equal(cellValue(collin, 1, "tol"), 1 / vif, tolerance = 1e-6)
 })
 
+testthat::test_that("logRegBin: collinearity statistics with a factor", {
+    # GIVEN y on x1, x2 and f
+    # WHEN collinearity statistics are requested
+    r <- runFull(collin = TRUE)
+    collin <- r$models[[1]]$assump$collin
+
+    # THEN a covariate's VIF is still its VIF, as without the factor, and the
+    # factor's is the generalized VIF of its 2 dummies
+    #   Reference: car::vif(glm(y ~ x1 + x2 + f, binomial)) (GVIF) in car 3.1.5
+    testthat::expect_equal(cellValue(collin, 1, "vif"), 1.073219, tolerance = 1e-6)
+    testthat::expect_equal(cellValue(collin, 1, "tol"), 1 / 1.073219, tolerance = 1e-6)
+    testthat::expect_equal(cellValue(collin, 3, "vif"), 1.188153, tolerance = 1e-6)
+})
+
 # Weights
 
 testthat::test_that("logRegBin: weights act as frequency weights", {
