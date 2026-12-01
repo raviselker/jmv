@@ -328,6 +328,54 @@ testthat::test_that("anovaRM: deviation contrasts", {
     testthat::expect_equal(cellValue(table, 2, "p"), 0.01258406, tolerance = 1e-6)
 })
 
+testthat::test_that("anovaRM: difference contrasts", {
+    # GIVEN the mixed design
+    # WHEN difference contrasts on time are requested
+    r <- runMixed(contrasts = list(list(var = "time", type = "difference")))
+    table <- r$contrasts[[1]]
+
+    # THEN each level is compared with the mean of the levels before it
+    #   t2 - t1 = 2.416667
+    #   t3 - mean(t1, t2) = 10.25 - 5.458333 = 4.791667, t = sqrt(14.4662) = 3.803446
+    #   Reference: GLM ... /WSFACTOR=time 3 Difference in SPSS 31
+    testthat::expect_equal(cellValue(table, 1, "est"), 2.416667, tolerance = 1e-6)
+    testthat::expect_equal(cellValue(table, 2, "est"), 4.791667, tolerance = 1e-6)
+    testthat::expect_equal(cellValue(table, 2, "t"), 3.803446, tolerance = 1e-6)
+    testthat::expect_equal(cellValue(table, 2, "p"), 0.01258406, tolerance = 1e-6)
+})
+
+testthat::test_that("anovaRM: Helmert contrasts", {
+    # GIVEN the mixed design
+    # WHEN Helmert contrasts on time are requested
+    r <- runMixed(contrasts = list(list(var = "time", type = "helmert")))
+    table <- r$contrasts[[1]]
+
+    # THEN each level is compared with the mean of the levels after it
+    #   t1 - mean(t2, t3) = 4.25 - 8.458333 = -4.208333, t = -sqrt(23.42903) = -4.840354
+    #   t2 - t3 = -3.583333
+    #   Reference: GLM ... /WSFACTOR=time 3 Helmert in SPSS 31
+    testthat::expect_equal(cellValue(table, 1, "est"), -4.208333, tolerance = 1e-6)
+    testthat::expect_equal(cellValue(table, 1, "t"), -4.840354, tolerance = 1e-6)
+    testthat::expect_equal(cellValue(table, 1, "p"), 0.004713485, tolerance = 1e-6)
+    testthat::expect_equal(cellValue(table, 2, "est"), -3.583333, tolerance = 1e-6)
+})
+
+testthat::test_that("anovaRM: polynomial contrasts", {
+    # GIVEN the mixed design
+    # WHEN polynomial contrasts on time are requested
+    r <- runMixed(contrasts = list(list(var = "time", type = "polynomial")))
+    table <- r$contrasts[[1]]
+
+    # THEN they use orthonormal coefficients, as ANOVA does
+    #   linear (-1, 0, 1) / sqrt(2): (10.25 - 4.25) / sqrt(2) = 4.242641
+    #   quadratic (1, -2, 1) / sqrt(6): (4.25 - 13.33333 + 10.25) / sqrt(6) = 0.4762897
+    #   Reference: GLM ... /WSFACTOR=time 3 Polynomial in SPSS 31 for p
+    testthat::expect_equal(cellValue(table, 1, "est"), 4.242641, tolerance = 1e-6)
+    testthat::expect_equal(cellValue(table, 1, "p"), 0.008011580, tolerance = 1e-6)
+    testthat::expect_equal(cellValue(table, 2, "est"), 0.4762897, tolerance = 1e-6)
+    testthat::expect_equal(cellValue(table, 2, "p"), 0.2721791, tolerance = 1e-6)
+})
+
 testthat::test_that("anovaRM: contrasts on a between subjects factor", {
     # GIVEN the mixed design
     # WHEN simple contrasts on g are requested
