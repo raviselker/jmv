@@ -34,7 +34,7 @@ testthat::context('ttestIS')
 #   ttestIS: rejects a grouping variable with more than two levels
 #   ttestIS: rejects data with no complete rows under listwise exclusion
 #   ttestIS: footnote when a group has no observations
-#   Mann-Whitney footnote when a group has no observations TODO
+#   ttestIS: Mann-Whitney footnote when a group has no observations
 #   ttestIS: footnote for infinite values
 #   ttestIS: footnote when all observations are tied
 #   ttestIS: Levene's footnote when a group has no variance
@@ -457,6 +457,19 @@ testthat::test_that("ttestIS: footnote when a group has no observations", {
 
     # THEN t is NaN, with a footnote
     cell <- r$ttest$getCell(rowKey = "score", "stat[stud]")
+    testthat::expect_true(is.nan(cell$value))
+    testthat::expect_equal(unlist(cell$footnotes), "One or both groups do not contain enough observations")
+})
+
+testthat::test_that("ttestIS: Mann-Whitney footnote when a group has no observations", {
+    # GIVEN a group whose values are all missing
+    data <- data.frame(score = c(1, 2, 3, NA, NA), group = factor(c("a", "a", "a", "b", "b")))
+
+    # WHEN the Mann-Whitney U test is run
+    r <- jmv::ttestIS(data, vars = "score", group = "group", students = FALSE, mann = TRUE)
+
+    # THEN U is NaN, with a footnote
+    cell <- r$ttest$getCell(rowKey = "score", "stat[mann]")
     testthat::expect_true(is.nan(cell$value))
     testthat::expect_equal(unlist(cell$footnotes), "One or both groups do not contain enough observations")
 })
