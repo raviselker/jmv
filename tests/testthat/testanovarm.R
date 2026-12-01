@@ -602,6 +602,41 @@ testthat::test_that("anovaRM: subjects missing a measure are left out", {
     testthat::expect_equal(cellValue(r$bsTable, 2, "df"), 5)
 })
 
+testthat::test_that("anovaRM: names with spaces, symbols and other scripts", {
+    # GIVEN the mixed design, with spaces, symbols and non-Latin
+    # letters in the variable and level names
+    data <- mixed
+    names(data) <- c("the gröup: a+b", "t1 ツ", "t2~", "t3 (ш)")
+    levels(data[[1]]) <- c("a 月", "b, ш")
+
+    # WHEN the RM ANOVA is run with post hoc tests, contrasts and marginal
+    # means, with a factor and levels named the same way, as are the data
+    # with plain names
+    run <- function(data, factor, levels) {
+        n <- names(data)
+        jmv::anovaRM(
+            data = data,
+            rm = list(list(label = factor, levels = levels)),
+            rmCells = lapply(1:3, function(i) list(measure = n[i + 1], cell = levels[i])),
+            bs = n[1], rmTerms = list(factor), bsTerms = list(n[1]),
+            postHoc = list(factor), contrasts = list(list(var = factor, type = "polynomial")),
+            emMeans = list(list(factor, n[1])), emmTables = TRUE
+        )
+    }
+    r <- run(data, "time ^ 月", c("l 1", "l+2", "l(3)"))
+    plain <- run(mixed, "time", c("t1", "t2", "t3"))
+
+    # THEN the terms are named after the factor and the group
+    testthat::expect_equal(r$rmTable$asDF$name, c("time ^ 月", "time ^ 月:the gröup: a+b", "Residual"))
+
+    # AND the results are those with plain names
+    testthat::expect_equal(r$rmTable$asDF$F, plain$rmTable$asDF$F)
+    testthat::expect_equal(r$bsTable$asDF$F, plain$bsTable$asDF$F)
+    testthat::expect_equal(r$contrasts[[1]]$asDF$est, plain$contrasts[[1]]$asDF$est)
+    testthat::expect_equal(r$postHoc[[1]]$asDF$t, plain$postHoc[[1]]$asDF$t)
+    testthat::expect_equal(r$emm[[1]]$emmTable$asDF$mean, plain$emm[[1]]$emmTable$asDF$mean)
+})
+
 # Rejections and notices
 
 testthat::test_that("anovaRM: rejects empty cells in the between subjects design", {
