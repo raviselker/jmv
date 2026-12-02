@@ -78,6 +78,20 @@ testthat::test_that("mancova: Box's M test", {
     testthat::expect_equal(cellValue(table, 1, "p"), 0.43120001, tolerance = 1e-6)
 })
 
+testthat::test_that("mancova: no Box's M when a cell has too few cases", {
+    # GIVEN f and h, whose cell a-y has 2 cases for 2 dependent variables
+    # WHEN Box's M is requested
+    r <- jmv::mancova(mcData, deps = c("y1", "y2"), factors = c("f", "h"), boxM = TRUE)
+    table <- r$assump$boxM
+
+    # THEN it is empty, as that cell's covariance matrix is singular
+    testthat::expect_true(is.nan(cellValue(table, 1, "chi")))
+    testthat::expect_true(is.nan(cellValue(table, 1, "p")))
+
+    # AND a footnote says why
+    testthat::expect_match(table$footnotes[1], "Too few observations")
+})
+
 # Data handling
 
 testthat::test_that("mancova: a case missing a value is left out", {
