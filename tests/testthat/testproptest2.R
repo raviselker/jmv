@@ -146,7 +146,7 @@ testthat::test_that("propTest2: counts as the data", {
     # THEN the levels are numbered, with the results of the raw data
     expected <- jmv::propTest2(propData, vars = "x", testValue = 0.6, ci = TRUE, bf = TRUE)$table$asDF
     expected$level <- c("1", "2")
-    testthat::expect_equal(r$table$asDF, expected, check.attributes = FALSE)
+    testthat::expect_equal(r$table$asDF, expected, ignore_attr = TRUE)
 })
 
 testthat::test_that("propTest2: names with spaces, symbols and other scripts", {
@@ -163,7 +163,7 @@ testthat::test_that("propTest2: names with spaces, symbols and other scripts", {
     testthat::expect_equal(table$var, rep(names(data), each = 2))
     testthat::expect_equal(table$level, c("ä 1", "月 (2)", "0", "1"))
     expected <- jmv::propTest2(propData, vars = c("x", "y"), testValue = 0.6, ci = TRUE)$table$asDF
-    testthat::expect_equal(table[c("count", "total", "p", "cil", "ciu")], expected[c("count", "total", "p", "cil", "ciu")], check.attributes = FALSE)
+    testthat::expect_equal(table[c("count", "total", "p", "cil", "ciu")], expected[c("count", "total", "p", "cil", "ciu")], ignore_attr = TRUE)
 })
 
 # Rejections
