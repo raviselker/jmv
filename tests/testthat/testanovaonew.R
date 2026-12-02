@@ -52,6 +52,18 @@ testthat::test_that("anovaOneW: Levene's test", {
     testthat::expect_equal(cellValue(table, "score", "p"), 0.9465999, tolerance = 1e-6)
 })
 
+testthat::test_that("anovaOneW: Shapiro-Wilk test of the residuals", {
+    # GIVEN score in three groups, with residuals -2, 0, 2, -2, -1, 1, 2,
+    # -3, -1, 0, 1, 3 from the group means
+    # WHEN the normality test is requested
+    r <- jmv::anovaOneW(owData, deps = "score", group = "g", norm = TRUE)
+
+    # THEN it tests those residuals, as the ANOVA does
+    #   Reference: shapiro.test() in R 4.5
+    testthat::expect_equal(cellValue(r$assump$norm, "score", "w"), 0.96501648, tolerance = 1e-6)
+    testthat::expect_equal(cellValue(r$assump$norm, "score", "p"), 0.85228701, tolerance = 1e-6)
+})
+
 testthat::test_that("anovaOneW: Tukey post hoc tests", {
     # GIVEN score in three groups
     # WHEN Tukey's post hoc tests are requested
