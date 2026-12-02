@@ -558,6 +558,18 @@ testthat::test_that("ANOVA: names with spaces, symbols and other scripts", {
     testthat::expect_equal(r$emm[[1]]$emmTable$asDF$mean, plain$emm[[1]]$emmTable$asDF$mean)
 })
 
+testthat::test_that("ANOVA: a backslash in a name", {
+    # GIVEN three groups, in variables with backslashes in their names
+    data <- threeGroups
+    names(data) <- c("my\\score", "the\\group")
+
+    # WHEN the ANOVA is run
+    r <- jmv::ANOVA(data, dep = "my\\score", factors = "the\\group")
+
+    # THEN F is the same as with plain names
+    testthat::expect_equal(cellValue(r$main, "the\\group", "F"), 8.171053, tolerance = 1e-6)
+})
+
 # Rejections and notices
 
 testthat::test_that("ANOVA: rejects a model that fits perfectly", {
