@@ -171,17 +171,18 @@ testthat::test_that("mancova: Q-Q plot", {
 testthat::test_that("mancova: Box's M keeps cells apart whose level names run together", {
     # GIVEN a 2 x 2 design with levels "1" and "11", where pasting the levels
     # of cells (1, 11) and (11, 1) would give the same "111"
-    set.seed(2)
     data <- expand.grid(f1=c("1", "11"), f2=c("1", "11"))[rep(1:4, each=8), ]
-    data$y1 <- rnorm(32) + (data$f1 == "11") * (data$f2 == "1") * 3
-    data$y2 <- rnorm(32)
+    i <- 1:32
+    data$y1 <- ((i * 7) %% 11) / 2 + (data$f1 == "11") * (data$f2 == "1") * 3
+    data$y2 <- ((i * 5) %% 13) / 3
 
     # WHEN computing Box's M
     results <- jmv::mancova(data, deps=c("y1", "y2"), factors=c("f1", "f2"), boxM=TRUE)
 
-    # THEN all 4 cells are used: df = (4 - 1) * 2 * 3 / 2 = 9, matching heplots::boxM()
+    # THEN all 4 cells are used: df = (4 - 1) * 2 * 3 / 2 = 9
+    #   Reference: boxM() in heplots 1.8.7
     boxM <- results$assump$boxM$asDF
     testthat::expect_equal(boxM$df, 9)
-    testthat::expect_equal(boxM$chi, 5.410, tolerance = 1e-3)
-    testthat::expect_equal(boxM$p, 0.797, tolerance = 1e-3)
+    testthat::expect_equal(boxM$chi, 3.7630592, tolerance = 1e-6)
+    testthat::expect_equal(boxM$p, 0.92630392, tolerance = 1e-6)
 })
