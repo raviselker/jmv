@@ -91,6 +91,22 @@ testthat::test_that("logLinear: Cox & Snell's R²", {
     testthat::expect_equal(cellValue(r$modelFit, 1, "r2cs"), 1 - exp(-6.2089233 / 6), tolerance = 1e-6)
 })
 
+testthat::test_that("logLinear: McFadden's and Nagelkerke's R² use the log likelihoods", {
+    # GIVEN the counts on a and b, with log likelihoods -19.640685 for the
+    # model and -22.745146 for the intercept-only model
+    # WHEN McFadden's and Nagelkerke's R² are requested
+    r <- runMain(pseudoR2 = c("r2mf", "r2n"))
+
+    # THEN McFadden's is 1 - LL / LL0, and Nagelkerke's divides Cox &
+    # Snell's by its maximum, 1 - exp(2 LL0 / n), over the 6 cells
+    #   Reference: GENLIN /PRINT FIT in SPSS 31 (log likelihoods)
+    ll <- -19.640685
+    ll0 <- -22.745146
+    cs <- 1 - exp(2 * (ll0 - ll) / 6)
+    testthat::expect_equal(cellValue(r$modelFit, 1, "r2mf"), 1 - ll / ll0, tolerance = 1e-6)
+    testthat::expect_equal(cellValue(r$modelFit, 1, "r2n"), cs / (1 - exp(2 * ll0 / 6)), tolerance = 1e-6)
+})
+
 testthat::test_that("logLinear: overall model test", {
     # GIVEN the counts on a and b
     # WHEN the overall model test is requested
