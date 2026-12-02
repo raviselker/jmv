@@ -65,6 +65,17 @@ testthat::test_that("anovaNP: DSCF pairwise comparisons", {
     testthat::expect_equal(table$W[2:3], c(4.0262297, 3.3418866), tolerance = 1e-6)
 })
 
+testthat::test_that("anovaNP: DSCF p is from the studentized range", {
+    # GIVEN y in three groups, with W 3.2694906, 4.0262297 and 3.3418866
+    # WHEN the DSCF comparisons are requested
+    r <- jmv::anovaNP(npData, deps = "y", group = "g", pairs = TRUE)
+    table <- r$comparisons[[1]]$asDF
+
+    # THEN p is the upper tail of the range of 3 standard normals
+    #   Reference: ptukey(W, 3, Inf, lower.tail = FALSE) in R 4.5
+    testthat::expect_equal(table$p, c(0.054164555, 0.012275824, 0.047598848), tolerance = 1e-6)
+})
+
 # Data handling
 
 testthat::test_that("anovaNP: a missing group excludes the case", {
