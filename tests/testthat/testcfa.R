@@ -155,6 +155,19 @@ testthat::test_that("cfa: fit measures", {
     testthat::expect_equal(round(cellValue(table, 1, "bic") - log(301) * 9, 3), 7595.339)
 })
 
+testthat::test_that("cfa: SRMR leaves out the saturated means", {
+    for (miss in c("listwise", "fiml")) {
+        # GIVEN the three-factor model, whose free intercepts fit the means
+        # exactly
+        # WHEN SRMR is requested
+        r <- jmv::cfa(hs, factors = hsFactors, resCov = list(), miss = miss, fitMeasures = "srmr")
+
+        # THEN it is the one published for the covariances alone
+        #   Reference: Rosseel (2012)
+        testthat::expect_equal(round(cellValue(r$modelFit$fitMeasures, 1, "srmr"), 3), 0.065, info = miss)
+    }
+})
+
 testthat::test_that("cfa: a residual covariance", {
     # GIVEN the three-factor model, with x7 and x8's residuals correlated
     # WHEN it is fitted
