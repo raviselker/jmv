@@ -1,42 +1,8 @@
-data('HairEyeColor')
-
 # 31 cases of x: 12 a, 5 b, 4 c, 9 d and a missing value; used throughout
 # this file
 ntData <- data.frame(x = factor(c(rep("a", 12), rep("b", 5), rep("c", 4), rep("d", 9), NA)))
 
 # Statistics
-
-testthat::test_that('All options in the propTestN work (sunny)', {
-    suppressWarnings(RNGversion("3.5.0"))
-    set.seed(1337)
-    df <- data.frame(
-        `x 1` = sample(letters[1:4], size = 100, replace = TRUE, prob = c(3, 1, 1, 1)),
-        check.names = FALSE
-    )
-
-    r <- jmv::propTestN(
-        df,
-        var = "x 1",
-        expected = TRUE,
-        ratio = c(3, 1, 1, 1)
-    )
-
-    # Test proportions table
-    propsTable <- r$props$asDF
-    testthat::expect_equal(c('a', 'b', 'c', 'd'), propsTable[['level']])
-    testthat::expect_equal(c(45, 23, 16, 16), propsTable[['count[obs]']])
-    testthat::expect_equal(c(0.45, 0.23, 0.16, 0.16), propsTable[['prop[obs]']], tolerance = 1e-3)
-    testthat::expect_equal(
-        c(50, 16.667, 16.667, 16.667), propsTable[['count[exp]']], tolerance = 1e-3
-    )
-    testthat::expect_equal(c(0.5, 0.167, 0.167, 0.167), propsTable[['prop[exp]']], tolerance = 1e-3)
-
-    # Test test statistics table
-    testTable <- r$tests$asDF
-    testthat::expect_equal(2.96, testTable[['chi']], tolerance = 1e-3)
-    testthat::expect_equal(3, testTable[['df']])
-    testthat::expect_equal(0.398, testTable[['p']], tolerance = 1e-3)
-})
 
 testthat::test_that("propTestN: observed counts and proportions", {
     # GIVEN x, missing in one case
