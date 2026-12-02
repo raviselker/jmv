@@ -333,6 +333,20 @@ testthat::test_that("cfa: rejects an indicator with no variance", {
     )
 })
 
+testthat::test_that("cfa: rejects an indicator with infinite values", {
+    # GIVEN x2 with an infinite value
+    data <- hs
+    data$x2[4] <- Inf
+
+    # WHEN the model is fitted
+    # THEN it is rejected, naming x2 and the infinite value
+    testthat::expect_error(
+        jmv::cfa(data, factors = hsFactors, resCov = list()),
+        "Variable 'x2' contains infinite values",
+        fixed = TRUE
+    )
+})
+
 testthat::test_that("cfa: rejects a model that doesn't converge", {
     # GIVEN 10 cases of 20 variables, more variables than cases
     data <- as.data.frame(outer(1:10, 1:20, function(i, j) ((i * 7 + j * 13) %% 11) - 5))
