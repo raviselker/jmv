@@ -94,8 +94,13 @@ logRegOrdClass <- if (requireNamespace('jmvcore')) R6::R6Class(
             return(private$.CICoefEst)
         },
         CICoefEstOR = function() {
-            if (is.null(private$.CICoefEstOR))
-                private$.CICoefEstOR <- private$.computeCICoefEst(type="OR")
+            if (is.null(private$.CICoefEstOR)) {
+                # the same profile, so reuse it when the widths match
+                if (self$options$ci && self$options$ciWidthOR == self$options$ciWidth)
+                    private$.CICoefEstOR <- lapply(self$CICoefEst, exp)
+                else
+                    private$.CICoefEstOR <- private$.computeCICoefEst(type="OR")
+            }
 
             return(private$.CICoefEstOR)
         },
@@ -530,8 +535,13 @@ logRegOrdClass <- if (requireNamespace('jmvcore')) R6::R6Class(
                 table <- groups$get(key=i)$coef
 
                 model <- summary(self$models[[i]])
-                CI <- self$CICoefEst[[i]]
-                CIOR <- self$CICoefEstOR[[i]]
+                # profiling the CIs is most of the run time, so only when shown
+                showCI <- self$options$ci
+                showCIOR <- self$options$OR && self$options$ciOR
+                if (showCI)
+                    CI <- self$CICoefEst[[i]]
+                if (showCIOR)
+                    CIOR <- self$CICoefEstOR[[i]]
                 coef<- model$coefficients[, 1]
                 se <- model$coefficients[, 2]
                 wald <- model$coefficients[,3]
@@ -555,16 +565,23 @@ logRegOrdClass <- if (requireNamespace('jmvcore')) R6::R6Class(
                     row[["z"]] <- wald[index]
                     row[["p"]] <- p[index]
 
-                    if (length(terms) == 1) {
-                        row[["lower"]] <- CI[1]
-                        row[["upper"]] <- CI[2]
-                        row[["oddsLower"]] <- CIOR[1]
-                        row[["oddsUpper"]] <- CIOR[2]
-                    } else {
-                        row[["lower"]] <- CI[index, 1]
-                        row[["upper"]] <- CI[index, 2]
-                        row[["oddsLower"]] <- CIOR[index, 1]
-                        row[["oddsUpper"]] <- CIOR[index, 2]
+                    if (showCI) {
+                        if (length(terms) == 1) {
+                            row[["lower"]] <- CI[1]
+                            row[["upper"]] <- CI[2]
+                        } else {
+                            row[["lower"]] <- CI[index, 1]
+                            row[["upper"]] <- CI[index, 2]
+                        }
+                    }
+                    if (showCIOR) {
+                        if (length(terms) == 1) {
+                            row[["oddsLower"]] <- CIOR[1]
+                            row[["oddsUpper"]] <- CIOR[2]
+                        } else {
+                            row[["oddsLower"]] <- CIOR[index, 1]
+                            row[["oddsUpper"]] <- CIOR[index, 2]
+                        }
                     }
 
                     table$setRow(rowKey=jmvcore::composeTerm(terms[[k]]), values = row)
