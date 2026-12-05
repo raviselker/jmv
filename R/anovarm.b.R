@@ -686,27 +686,12 @@ anovaRMClass <- R6::R6Class(
 
                 }, sep = ",", parens = "a^")) # suppressWarnings
 
-                resultRows <- lapply(strsplit(as.character(tukey$contrast), ' - '), function(x) strsplit(x, ','))
                 tableRows <- private$.postHocRows[[term]]
+                matched <- matchPostHocRows(as.character(tukey$contrast), tableRows)
 
                 for (i in seq_along(tableRows)) {
-                    location <- lapply(resultRows, function(x) {
-
-                        c1 <- identical(x[[1]], toB64(as.character(tableRows[[i]][[1]])))
-                        c2 <- identical(x[[1]], toB64(as.character(tableRows[[i]][[2]])))
-                        c3 <- identical(x[[2]], toB64(as.character(tableRows[[i]][[1]])))
-                        c4 <- identical(x[[2]], toB64(as.character(tableRows[[i]][[2]])))
-
-                        if (c1 && c4)
-                            return(list(TRUE,FALSE))
-                        else if (c2 && c3)
-                            return(list(TRUE,TRUE))
-                        else
-                            return(list(FALSE,FALSE))
-                    })
-
-                    index <- which(sapply(location, function(x) return(x[[1]])))
-                    reverse <- location[[index]][[2]]
+                    index <- matched$index[i]
+                    reverse <- matched$reverse[i]
 
                     row <- list()
                     row[['md']] <- if(reverse) -tukey[index,'estimate'] else tukey[index,'estimate']

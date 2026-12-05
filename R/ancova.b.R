@@ -463,31 +463,15 @@ ancovaClass <- R6::R6Class(
                     effSize <- effSize[match(as.character(none$contrast), as.character(effSize$contrast)), ]
                 }, sep = ",", parens = "a^")) # suppressWarnings
 
-                resultRows <- lapply(strsplit(as.character(none$contrast), ' - '), function(x) strsplit(x, ','))
                 tableRows <- private$.postHocRows[[term]]
+                matched <- matchPostHocRows(as.character(none$contrast), tableRows)
 
                 for (i in seq_along(tableRows)) {
-                    location <- lapply(resultRows, function(x) {
+                    index <- matched$index[i]
 
-                        c1 <- identical(x[[1]], toB64(as.character(tableRows[[i]][[1]])))
-                        c2 <- identical(x[[1]], toB64(as.character(tableRows[[i]][[2]])))
-                        c3 <- identical(x[[2]], toB64(as.character(tableRows[[i]][[1]])))
-                        c4 <- identical(x[[2]], toB64(as.character(tableRows[[i]][[2]])))
+                    if ( ! is.na(index)) {
 
-                        if (c1 && c4)
-                            return(list(TRUE,FALSE))
-                        else if (c2 && c3)
-                            return(list(TRUE,TRUE))
-                        else
-                            return(list(FALSE,FALSE))
-                    })
-
-
-                    index <- which(sapply(location, function(x) return(x[[1]])))
-
-                    if (length(index) == 1) {
-
-                        reverse <- location[[index]][[2]]
+                        reverse <- matched$reverse[i]
 
                         row <- list()
                         row[['md']] <- if(reverse) -none[index,'estimate'] else none[index,'estimate']

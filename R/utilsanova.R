@@ -35,6 +35,25 @@ rejectEmptyLevels = function(self, data, factorNames) {
     }
 }
 
+#' Find each post hoc table row among emmeans' pairwise contrasts
+#'
+#' @param contrasts character vector of emmeans' contrast labels, e.g.
+#'     "a,x - b,x", with the levels base64 encoded
+#' @param tableRows list with the two (lists of) levels of each table row
+#' @return list with, for each table row, the `index` of its contrast and
+#'     whether the contrast is the `reverse` of the row
+#' @keywords internal
+matchPostHocRows = function(contrasts, tableRows) {
+    # encode each row's levels once and match, rather than comparing every
+    # row with every contrast
+    side <- function(k) vapply(tableRows, function(row) paste(toB64(as.character(row[[k]])), collapse=','), '')
+    first <- side(1)
+    second <- side(2)
+    forward <- match(paste(first, second, sep=' - '), contrasts)
+    reverse <- match(paste(second, first, sep=' - '), contrasts)
+    list(index=ifelse(is.na(forward), reverse, forward), reverse=is.na(forward))
+}
+
 #' Create contrast labels (for AN(C)OVA and rmANOVA)
 #'
 #' @param levels character vector with the (names of the) factor levels
