@@ -186,8 +186,9 @@ logRegMultiClass <- R6::R6Class(
 
             models <- list()
             for (i in seq_along(formulas)) {
+                # Hess=TRUE keeps the Hessian, which vcov() otherwise recomputes on every call
                 models[[i]] <- nnet::multinom(
-                    formulas[[i]], data=data, model=TRUE, trace=FALSE, weights=self$weights
+                    formulas[[i]], data=data, model=TRUE, trace=FALSE, weights=self$weights, Hess=TRUE
                 )
                 models[[i]]$call$formula <- formulas[[i]]
             }
