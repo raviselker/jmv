@@ -275,8 +275,11 @@ descriptivesClass <- R6::R6Class(
                 stats[['mean']] <- matrixStats::weightedMean(column, weights)
                 stats[['median']] <- wtdQuantile(column, weights=weights, probs=.5)
                 stats[['sum']] <- sum(column * weights)
-                stats[['sd']] <- matrixStats::weightedSd(column, weights)
-                stats[['variance']] <- matrixStats::weightedVar(column, weights)
+                # they divide by n - 1, so need more than one case (with a
+                # tolerance, as e.g. nine weights of 1/9 add up to just over 1)
+                moreThanOne <- n - 1 > 1e-8
+                stats[['sd']] <- if (moreThanOne) matrixStats::weightedSd(column, weights) else NaN
+                stats[['variance']] <- if (moreThanOne) matrixStats::weightedVar(column, weights) else NaN
                 stats[['range']] <- max(column) - min(column)
                 stats[['min']] <- min(column)
                 stats[['max']] <- max(column)

@@ -506,6 +506,20 @@ testthat::test_that("descriptives: weighted quantiles treat the weights as frequ
     testthat::expect_equal(q, c(1, 2.5, 4, 5, 5))
 })
 
+testthat::test_that("descriptives: no SD or variance when the weights add up to one case or less", {
+    # GIVEN the values 1 to 9, each weighted 1/9, so they count as one case
+    data <- data.frame(x = 1:9)
+    attr(data, "jmv-weights") <- rep(1 / 9, 9)
+
+    # WHEN the SD and variance are requested
+    r <- jmv::descriptives(data, vars = "x", desc = "rows", variance = TRUE)
+    t <- r$descriptivesT$asDF
+
+    # THEN they are left blank, as they need more than one case
+    testthat::expect_true(is.nan(t$sd))
+    testthat::expect_true(is.nan(t$variance))
+})
+
 testthat::test_that("descriptives: note on statistics that don't support weights", {
     # GIVEN data weighted by a variable called w
     data <- descData
