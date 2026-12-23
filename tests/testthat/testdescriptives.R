@@ -520,6 +520,34 @@ testthat::test_that("descriptives: no SD or variance when the weights add up to 
     testthat::expect_true(is.nan(t$variance))
 })
 
+testthat::test_that("descriptives: notice when the weights add up to less than the rows", {
+    # GIVEN 9 rows whose weights add up to 1
+    data <- data.frame(x = 1:9)
+    attr(data, "jmv-weights") <- rep(1 / 9, 9)
+
+    # WHEN the descriptives are requested
+    r <- jmv::descriptives(data, vars = "x")
+
+    # THEN a warning notice above the results says the weights are case counts
+    notice <- r[[1]]
+    testthat::expect_equal(notice$name, "weightsBelowRows")
+    testthat::expect_equal(notice$type, jmvcore::NoticeType$WARNING)
+    content <- gsub("[[:space:]]+", " ", notice$asString())
+    testthat::expect_match(content, "Weights are treated as case counts")
+})
+
+testthat::test_that("descriptives: no notice when the weights add up to the rows", {
+    # GIVEN 4 rows whose weights add up to 4
+    data <- data.frame(x = 1:4)
+    attr(data, "jmv-weights") <- c(0.5, 1.5, 1, 1)
+
+    # WHEN the descriptives are requested
+    r <- jmv::descriptives(data, vars = "x")
+
+    # THEN there is no weights notice
+    testthat::expect_null(r$get("weightsBelowRows"))
+})
+
 testthat::test_that("descriptives: note on statistics that don't support weights", {
     # GIVEN data weighted by a variable called w
     data <- descData

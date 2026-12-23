@@ -100,6 +100,7 @@ descriptivesClass <- R6::R6Class(
         },
         .run=function() {
             private$.errorCheck()
+            private$.checkWeightsBelowRows()
 
             if (length(self$options$vars) > 0) {
                 results <- private$.compute()
@@ -351,6 +352,18 @@ descriptivesClass <- R6::R6Class(
             }
 
             return(stats)
+        },
+        .checkWeightsBelowRows = function() {
+            weights <- stats::na.omit(self$weights)
+            if (length(weights) == 0 || sum(weights) >= length(weights))
+                return()
+
+            setAnalysisNotice(
+                self,
+                .("The weights add up to less than the number of rows. Weights are treated as case counts, so the median, percentiles, standard deviation and variance may be misleading."),
+                name="weightsBelowRows",
+                type=jmvcore::NoticeType$WARNING
+            )
         },
         .computeFreq = function(var, splitBy, weights=NULL) {
             df <- jmvcore::select(self$data, c(var, splitBy))
